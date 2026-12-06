@@ -1,0 +1,12 @@
+create table public.owner_report_daily (day date primary key, visitors bigint, page_views bigint, requests bigint, sources jsonb, qr_hits bigint, traffic_updated_at timestamptz, stripe_receipts_pence bigint, stripe_refunds_pence bigint, stripe_fees_pence bigint, stripe_updated_at timestamptz);
+create table public.owner_expenses (id uuid primary key default gen_random_uuid(), expense_date date not null, category text not null check(char_length(category) between 1 and 80), description text not null check(char_length(description) between 1 and 300), amount_pence bigint not null check(amount_pence>0 and amount_pence<=100000000), created_at timestamptz not null default now());
+alter table public.owner_report_daily enable row level security;
+alter table public.owner_expenses enable row level security;
+revoke all on public.owner_report_daily, public.owner_expenses from public, anon, authenticated;
+grant select on public.owner_report_daily to authenticated;
+grant select,insert,update on public.owner_expenses to authenticated;
+grant select,insert,update on public.owner_report_daily to service_role;
+create policy owner_daily_read on public.owner_report_daily for select to authenticated using (exists(select 1 from public.admin_users a where a.user_id=(select auth.uid())));
+create policy owner_expenses_read on public.owner_expenses for select to authenticated using (exists(select 1 from public.admin_users a where a.user_id=(select auth.uid())));
+create policy owner_expenses_insert on public.owner_expenses for insert to authenticated with check (exists(select 1 from public.admin_users a where a.user_id=(select auth.uid())));
+create policy owner_expenses_update on public.owner_expenses for update to authenticated using (exists(select 1 from public.admin_users a where a.user_id=(select auth.uid()))) with check (exists(select 1 from public.admin_users a where a.user_id=(select auth.uid())));
